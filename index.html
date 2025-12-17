@@ -42,34 +42,50 @@
           <button id="closeHelp" class="modal-close" aria-label="Cerrar">✕</button>
         </header>
         <div class="modal-body">
-          <p>Esta aplicación es una SPA offline para microempresas que necesitan controlar recetas y lotes de producción sin servidor. Los datos se guardan localmente en IndexedDB.</p>
-          <h4>Cómo usar</h4>
+          <p>Bienvenido a Control Facturing — una SPA offline diseñada para pequeñas y microempresas que gestionan recetas, procesos y lotes de producción sin depender de servidores. Todos los datos se almacenan localmente (IndexedDB + localStorage) y permanecen en su dispositivo.</p>
+
+          <h4>Resumen de pantallas y funcionalidades</h4>
+          <ul>
+            <li><strong>Configuración</strong>: Guarda los datos de la microempresa (Nombre, Industria, Modelo). Cada guardado crea o actualiza una empresa en la base local. Desde aquí también puedes exportar/ importar toda la información en formato JSON y resetear la base local.</li>
+            <li><strong>Recetas y procesos</strong>: Crea y edita recetas vinculadas a una empresa. Los materiales se escriben en formato <code>Nombre:Cantidad</code> (una línea por material) y los pasos uno por línea. Usa "Limpiar" para restablecer el formulario.</li>
+            <li><strong>Tablero de producción</strong>: Inicia lotes usando la cámara (QR) o de forma manual. Debes seleccionar empresa y receta para crear lotes manuales. Los lotes muestran estado, referencia, cantidad y permiten editar, avanzar su estado, completar o borrar.</li>
+          </ul>
+
+          <h4>Guía rápida de uso</h4>
           <ol>
-            <li>Ir a "Configuración" y guardar los datos de la empresa.</li>
-            <li>En "Recetas/Procesos" crea recetas con materiales y pasos (material:cantidad por línea).</li>
-            <li>En "Tablero" inicia lotes con QR o manualmente, sigue su estado y exporta a CSV/XLSX.</li>
+            <li>En <strong>Configuración</strong> añade la microempresa y pulsa "Guardar". Esto también la inserta en la lista de empresas.</li>
+            <li>En <strong>Recetas y procesos</strong> selecciona la empresa, completa Nombre, Descripción, Materiales y Pasos, y pulsa "Guardar proceso".</li>
+            <li>En <strong>Tablero</strong> selecciona la empresa para filtrar recetas, elige la receta y ajuste la cantidad/horas. Pulsa "Crear lote" (o use la cámara para escanear un QR que contenga JSON tipo {type:'batch', recipeId, qty, batchRef}).</li>
+            <li>Para iniciar manualmente un lote con el botón "Iniciar manual" se validará que haya empresa y receta seleccionadas; si faltan datos recibirás un aviso en pantalla.</li>
           </ol>
-          <h4>Ejemplo completo</h4>
-          <pre style="white-space:pre-wrap;font-size:13px;margin:6px 0;padding:8px;background:#f8f8f8;border-radius:6px">
-1) En Configuración: Nombre=Mi Panadería, Industria=Alimentos, Modelo=Por lote.
-2) En Recetas: Nombre=Pan Integral
-   Materiales:
-     Harina:10kg
-     Agua:6l
-     Levadura:0.1kg
-   Pasos:
-     Mezclar 10 min
-     Fermentar 60 min
-     Hornear 30 min
-3) En Tablero: seleccionar receta "Pan Integral", cantidad prevista 50, Crear lote.
-   Escanear QR del lote o usar Identificador manual REF-001 para iniciar seguimiento.
-4) Completar lote cuando finalice; exportar datos si necesita reporte.
-          </pre>
+
+          <h4>Importar y exportar JSON</h4>
+          <p>Desde Configuración puedes exportar un archivo JSON con companies, recipes, batches y settings. Al importar, el sistema valida y te pedirá confirmación antes de añadir/actualizar registros en la base local. Verás mensajes de estado en cuadros de diálogo durante el proceso.</p>
+
+          <h4>Escaneo QR</h4>
+          <p>El escáner acepta QR con texto libre o con un objeto JSON con la estructura recomendada: <code>{"type":"batch","recipeId":"ID","qty":10,"batchRef":"REF-001"}</code>. Si el QR no es JSON tendrás la opción de crear un lote usando el texto leído como referencia.</p>
+
+          <h4>Gestión de lotes</h4>
+          <ul>
+            <li><strong>Editar:</strong> abre un modal para cambiar referencia, cantidad y horas; la referencia es obligatoria.</li>
+            <li><strong>Avanzar / Reabrir:</strong> cambia el estado entre activo e in_progress.</li>
+            <li><strong>Completar:</strong> marca el lote como completado y registra la fecha.</li>
+            <li><strong>Borrar:</strong> elimina el lote tras confirmación.</li>
+            <li><strong>Exportar:</strong> puedes exportar la lista de lotes a CSV o XLSX desde el tablero.</li>
+          </ul>
+
+          <h4>Mensajes y confirmaciones</h4>
+          <p>Las notificaciones, confirmaciones y errores se muestran mediante cuadros de diálogo (modal) para evitar pérdidas accidentales de datos y asegurar que todas las acciones críticas requieran confirmación clara.</p>
+
+          <h4>Consejos y buenas prácticas</h4>
+          <ul>
+            <li>Haz exportaciones periódicas (JSON / CSV / XLSX) como copia de seguridad.</li>
+            <li>Si importas datos grandes o de otra instancia, revisa la lista de empresas y recetas luego de la importación.</li>
+            <li>Para pruebas con QR genera un JSON pequeño con los campos recomendados y conviértelo a QR para escanear desde la app.</li>
+          </ul>
+
           <p style="font-size:12px;color:#666;margin-top:8px">
-            © 2025 Carlos Alfredo Castillo Flores — ITCPO. Todos los derechos reservados. 
-            Esta aplicación, su diseño, código fuente y documentación son propiedad intelectual de Carlos Alfredo Castillo Flores / ITCPO y están protegidos por las leyes de propiedad intelectual aplicables. 
-            Queda prohibida su reproducción, distribución o uso comercial sin autorización previa y por escrito. 
-            Para solicitudes de licencia, permisos o soporte técnico, por favor contacte: itconsultingpro@outlook.com.
+            © 2025 Carlos Alfredo Castillo Flores — ITCPO. Documentación actualizada: se han incluido descripciones de import/export JSON, validaciones de inicio manual, manejo de lotes, edición desde modal, y exportes CSV/XLSX. Para soporte: itconsultingpro@outlook.com.
           </p>
         </div>
       </div>
@@ -178,11 +194,11 @@
               <option value="">-- seleccionar --</option>
             </select>
           </label>
-          <label>Nombre
+          <label>Nombre de la Receta o Proceso
             <input id="r-name" />
           </label>
           <label>Descripción
-            <input id="r-desc" />
+            <input id="r-desc" placeholder="Escriba una descripción general de la receta o del proceso" />
           </label>
           <label>Materiales (nombre:cantidad; uno por línea)
             <textarea id="r-materials" rows="4" placeholder="Harina:10kg"></textarea>
@@ -192,7 +208,7 @@
           </label>
           <div class="row">
             <button id="r-save" class="primary">Guardar proceso</button>
-            <button id="r-clear">Limpiar</button>
+            <button id="r-clear" class="danger">Limpiar</button>
           </div>
         </div>
         <div>
@@ -215,8 +231,8 @@
             <canvas id="qrCanvas" class="hidden"></canvas>
             <div class="row">
               <button id="startCam" class="primary">Iniciar cámara</button>
-              <button id="stopCam">Detener</button>
-              <button id="manualStart">Iniciar manual</button>
+              <button id="stopCam" class="secondary">Detener</button>
+              <button id="manualStart" class="info">Iniciar manual</button>
             </div>
           </div>
 

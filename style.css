@@ -35,8 +35,19 @@ input,select,textarea{width:100%;padding:8px;border-radius:6px;border:1px solid 
 .row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .primary{background:var(--accent);color:#fff;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
 .warn{background:transparent;border:1px solid var(--danger);color:var(--danger);padding:8px 10px;border-radius:6px;cursor:pointer}
+/* Danger button: same sizing/shape as primary but red */
+.danger{background:var(--danger);color:#fff;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
+
+/* Secondary: same sizing/shape as primary but neutral (used for Detener) */
+.secondary{background:#fff;color:#333;border:1px solid #ddd;padding:8px 10px;border-radius:6px;cursor:pointer}
+
+/* Info: same sizing/shape as primary but blue accent (used for Iniciar manual) */
+.info{background:#2b8cff;color:#fff;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
 .list{max-height:260px;overflow:auto;border-top:1px dashed #eee;padding-top:8px}
 .item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:6px;border:1px solid #f0f0f0;margin-bottom:8px;background:#fcfcfc}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:6px;border-radius:8px;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.icon-btn svg{display:block}
+.icon-btn:hover{background:rgba(0,0,0,0.04);color:var(--accent)}
 .item small{color:var(--muted)}
 .video-preview{width:100%;height:160px;background:#000;border-radius:6px;object-fit:cover}
 .hidden{display:none}
