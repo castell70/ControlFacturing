@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Control Facturing</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Import map for esm.sh libraries -->
+  <script type="importmap">
+  {
+    "imports": {
+      "jsqr": "https://esm.sh/jsqr@1.4.0",
+      "xlsx": "https://esm.sh/xlsx@0.18.5"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <template id="tpl-shell">
+    <header class="topbar">
+      <div class="brand">Control Facturing</div>
+      <nav class="tabs">
+        <button data-route="setup" class="tab">Configuración</button>
+        <button data-route="recipes" class="tab">Recetas/Procesos</button>
+        <button data-route="board" class="tab">Tablero</button>
+      </nav>
+    </header>
+    <main id="main"></main>
+    <footer class="foot">
+      <div class="foot-row">
+        <div class="powered">Powered by <span class="itcpo">ITCPO</span></div>
+        <small class="foot-right">Operación offline • Datos locales</small>
+      </div>
+    </footer>
+    <!-- Help modal -->
+    <div id="helpModal" class="modal hidden" role="dialog" aria-hidden="true">
+      <div class="modal-card">
+        <header class="modal-header">
+          <strong>Ayuda — Control Facturing</strong>
+          <button id="closeHelp" class="modal-close" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-body">
+          <p>Esta aplicación es una SPA offline para microempresas que necesitan controlar recetas y lotes de producción sin servidor. Los datos se guardan localmente en IndexedDB.</p>
+          <h4>Cómo usar</h4>
+          <ol>
+            <li>Ir a "Configuración" y guardar los datos de la empresa.</li>
+            <li>En "Recetas/Procesos" crea recetas con materiales y pasos (material:cantidad por línea).</li>
+            <li>En "Tablero" inicia lotes con QR o manualmente, sigue su estado y exporta a CSV/XLSX.</li>
+          </ol>
+          <h4>Ejemplo completo</h4>
+          <pre style="white-space:pre-wrap;font-size:13px;margin:6px 0;padding:8px;background:#f8f8f8;border-radius:6px">
+1) En Configuración: Nombre=Mi Panadería, Industria=Alimentos, Modelo=Por lote.
+2) En Recetas: Nombre=Pan Integral
+   Materiales:
+     Harina:10kg
+     Agua:6l
+     Levadura:0.1kg
+   Pasos:
+     Mezclar 10 min
+     Fermentar 60 min
+     Hornear 30 min
+3) En Tablero: seleccionar receta "Pan Integral", cantidad prevista 50, Crear lote.
+   Escanear QR del lote o usar Identificador manual REF-001 para iniciar seguimiento.
+4) Completar lote cuando finalice; exportar datos si necesita reporte.
+          </pre>
+          <p style="font-size:12px;color:#666;margin-top:8px">
+            © 2025 Carlos Alfredo Castillo Flores — ITCPO. Todos los derechos reservados. 
+            Esta aplicación, su diseño, código fuente y documentación son propiedad intelectual de Carlos Alfredo Castillo Flores / ITCPO y están protegidos por las leyes de propiedad intelectual aplicables. 
+            Queda prohibida su reproducción, distribución o uso comercial sin autorización previa y por escrito. 
+            Para solicitudes de licencia, permisos o soporte técnico, por favor contacte: itconsultingpro@outlook.com.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit batch modal -->
+    <div id="editBatchModal" class="modal hidden" role="dialog" aria-hidden="true">
+      <div class="modal-card">
+        <header class="modal-header">
+          <strong>Editar lote</strong>
+          <button id="editClose" class="modal-close" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-body" style="display:flex;flex-direction:column;gap:8px">
+          <label>Referencia
+            <input id="editRef" />
+          </label>
+          <label>Cantidad prevista
+            <input id="editQty" type="number" min="1" />
+          </label>
+          <label>Horas de producción
+            <input id="editHours" type="number" min="0" step="0.25" />
+          </label>
+          <div style="font-size:13px;color:var(--muted)">Los cambios se guardarán solo al presionar Aceptar.</div>
+        </div>
+        <footer style="padding:12px 14px;border-top:1px solid #eee;text-align:right;background:#fafafa">
+          <button id="editCancel" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:1px solid #ddd;background:#fff">Cancelar</button>
+          <button id="editAccept" class="primary">Aceptar</button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Floating help button -->
+    <button id="helpBtn" class="help-btn" title="Ayuda">?</button>
+
+    <!-- Message modal (alerts / confirmations rendered as text boxes) -->
+    <div id="msgModal" class="modal hidden" role="dialog" aria-hidden="true">
+      <div class="modal-card">
+        <header class="modal-header">
+          <strong id="msgTitle">Mensaje</strong>
+          <button id="msgClose" class="modal-close" aria-label="Cerrar">✕</button>
+        </header>
+        <div class="modal-body" id="msgBody" style="white-space:pre-wrap;font-size:14px"></div>
+        <footer style="padding:12px 14px;border-top:1px solid #eee;text-align:right;background:#fafafa">
+          <button id="msgCancel" style="margin-right:8px;padding:8px 10px;border-radius:6px;border:1px solid #ddd;background:#fff">Cancelar</button>
+          <button id="msgOk" class="primary">Aceptar</button>
+        </footer>
+      </div>
+    </div>
+  </template>
+
+  <!-- Setup -->
+  <template id="tpl-setup">
+    <section class="page">
+      <h2>Configuración inicial</h2>
+      <div class="card split">
+        <div>
+          <h3>Datos de la microempresa</h3>
+          <label>Nombre de la microempresa
+            <input id="companyName" placeholder="Mi Taller" />
+          </label>
+          <label>Tipo de industria
+            <select id="industry">
+              <option value="">-- seleccionar --</option>
+              <option value="alimentos">Alimentos</option>
+              <option value="textil">Textil</option>
+              <option value="metal">Metal</option>
+              <option value="quimico">Químico</option>
+              <option value="servicio">Servicio</option>
+            </select>
+          </label>
+          <label>Modelo productivo
+            <select id="model">
+              <option value="">-- seleccionar --</option>
+              <option value="por_lote">Por lote</option>
+              <option value="just_in_time">Just-in-time</option>
+              <option value="por_orden">Por orden</option>
+            </select>
+          </label>
+          <div class="row" style="align-items:center;flex-wrap:wrap">
+            <button id="saveSetup" class="primary">Guardar</button>
+            <button id="resetData" class="warn">Resetear datos</button>
+            <button id="exportData" style="padding:8px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;margin-left:6px">Exportar JSON</button>
+            <button id="importData" style="padding:8px 10px;border-radius:6px;border:1px solid #ddd;background:#fff;margin-left:6px">Importar JSON</button>
+            <input id="importFile" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Nueva columna: listado de empresas -->
+        <div>
+          <h3>Empresas guardadas</h3>
+          <div id="companiesList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <!-- Recipes -->
+  <template id="tpl-recipes">
+    <section class="page">
+      <h2>Recetas y procesos</h2>
+      <div class="card split">
+        <div>
+          <h3>Crear / Editar proceso</h3>
+          <label>Empresa
+            <select id="r-company">
+              <option value="">-- seleccionar --</option>
+            </select>
+          </label>
+          <label>Nombre
+            <input id="r-name" />
+          </label>
+          <label>Descripción
+            <input id="r-desc" />
+          </label>
+          <label>Materiales (nombre:cantidad; uno por línea)
+            <textarea id="r-materials" rows="4" placeholder="Harina:10kg"></textarea>
+          </label>
+          <label>Pasos (uno por línea)
+            <textarea id="r-steps" rows="4" placeholder="Mezclar 5 min"></textarea>
+          </label>
+          <div class="row">
+            <button id="r-save" class="primary">Guardar proceso</button>
+            <button id="r-clear">Limpiar</button>
+          </div>
+        </div>
+        <div>
+          <h3>Listado de Recetas o Procesos existentes</h3>
+          <div id="recipesList" class="list"></div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <!-- Board -->
+  <template id="tpl-board">
+    <section class="page">
+      <h2>Tablero de producción</h2>
+      <div class="card">
+        <div class="row wrap">
+          <div class="panel">
+            <h4>Iniciar lote (QR)</h4>
+            <video id="qrVideo" autoplay muted playsinline class="video-preview"></video>
+            <canvas id="qrCanvas" class="hidden"></canvas>
+            <div class="row">
+              <button id="startCam" class="primary">Iniciar cámara</button>
+              <button id="stopCam">Detener</button>
+              <button id="manualStart">Iniciar manual</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h4>Nuevo lote manual</h4>
+            <label>Empresa
+              <select id="selectCompany">
+                <option value="">-- seleccionar --</option>
+              </select>
+            </label>
+            <label>Receta
+              <select id="selectRecipe"></select>
+            </label>
+
+            <!-- Put qty and hours on the same row -->
+            <div class="two-cols">
+              <label>Cantidad prevista
+                <input id="batchQty" type="number" min="1" value="1"/>
+              </label>
+              <label>Horas producción
+                <input id="batchHours" type="number" min="0" step="0.25" value="0"/>
+              </label>
+            </div>
+
+            <div class="row">
+              <button id="createBatch" class="primary">Crear lote</button>
+            </div>
+          </div>
+
+          <div class="panel wide">
+            <h4>Lotes activos</h4>
+            <div id="batchesList" class="list"></div>
+            <div class="row">
+              <button id="exportCsv">Exportar CSV</button>
+              <button id="exportXlsx">Exportar XLSX</button>
+            </div>
+          </div>
+        </div>
+
+        <h3>Resumen</h3>
+        <div class="metrics card">
+          <div class="metric">
+            <div class="m-value" id="m-total">0</div>
+            <div class="m-label">Lotes totales</div>
+          </div>
+          <div class="metric">
+            <div class="m-value" id="m-active">0</div>
+            <div class="m-label">Activos</div>
+          </div>
+          <div class="metric">
+            <div class="m-value" id="m-complete">0</div>
+            <div class="m-label">Completados</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
